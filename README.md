@@ -1,69 +1,74 @@
-# 🎓 Job Finder for Teachers
+<!-- TAGLINE -->
 
-> A job search app for K-12 public school teachers in California. Finds matching openings daily, and writes the cover letter and tailored resume for any of them in one click.
+TeachLane — a daily job feed and one-click application kit for California public school teachers.
 
-**Status:** Built end-to-end and live. No marketing push yet — this exists to test the idea, not as a business.
+<!-- BLURB -->
+
+A web app for K-12 public school teachers in California looking for their next classroom. Every morning it pulls fresh openings from district sites, ranks them by what the teacher actually cares about (credential, grade, subject, commute), and writes a real cover letter for any school they're interested in — after researching the school first. It's deployed and feature-complete. I built it because the teachers I talked to were spending evenings copy-pasting the same generic letter into ten district portals, and none of the existing job boards knew the difference between a 3rd grade teacher and a high school chemistry teacher. Live at [teachlane.app](https://web-production-776ea.up.railway.app/).
+
+<!-- FULL README BELOW -->
+
+# TeachLane
+
+*A daily job feed and one-click application kit for California public school teachers.*
+
+**Status:** Feature-complete and deployed. Pre-launch — small private tester group, no marketing push yet.
 **Live:** [web-production-776ea.up.railway.app](https://web-production-776ea.up.railway.app/)
 
-![Landing](./screenshots/01-landing.png)
-
----
+![Applications view](./screenshots/01-applications.png)
 
 ## Why I built this
 
-Teachers in California looking for a new classroom job have a slow, painful workflow:
+Teachers in California looking for a new classroom have a miserable time. The jobs are scattered across EDJOIN, district websites, county office portals, and a couple of legacy systems that look like they were built in 2003. None of them filter well. A 3rd grade teacher in Oakland looking for a job within a 20-minute drive ends up scrolling through high school chemistry openings in Fresno.
 
-1. Open roles are scattered across EDJOIN, SchoolSpring, Frontline, and each district's own portal. None of these sites filter well by credential, grade band, or commute.
-2. Applying *well* means rewriting your cover letter to each school's actual priorities (Title I focus, MTSS framework, dual-language program) and rewording your resume to match the job description. That's 2–3 hours per application.
+So they do what anyone would do — they write one generic cover letter and paste it into ten applications. Which doesn't work, because schools can tell. A good application talks about *that school's* program — whether it's a Title I school, what their reading curriculum is, whether they run a dual-language strand. Doing that properly takes about two hours per application. Most teachers can't sustain that, so they apply to fewer jobs than they should, or they send generic packets and get ignored.
 
-So teachers either send the same generic packet everywhere — which gets low responses — or only apply to a handful of jobs a month.
+The AI cover-letter tools that exist don't help much either. They don't know what teaching is. They write the same paragraph whether you're applying to a magnet school in Palo Alto or a Title I school in Stockton.
 
-Generic AI cover letter tools don't help much, because they don't know what makes a Title I school different from a charter, or why a credential authorization matters. The opportunity is a job tool built around how teachers actually get hired.
+I wanted to see if I could build something that actually understood teacher jobs end-to-end — finding them, ranking them, and writing a real application for the ones a teacher cared about. The aim is to get a teacher from "I should apply" to "I sent a real, school-specific application" in about 20 minutes.
 
 ## What it does
 
-- Every morning, pulls jobs from California district sources and scores them against the teacher's credential, grade level, subject, city, and commute. Each job gets a fit badge — **Strong**, **Good**, or **Stretch** — with three or four bullets explaining the fit.
-- When a teacher clicks **Interested**, the app generates a full application package: a cover letter written for that school, resume tailoring notes, and a one-page brief about the school (mission, student population, current initiatives).
-- Tracks each application through Saved → Applied → Interviewing → Offer.
-- Onboards a new teacher in 5 steps. The only required inputs are a resume and a location.
+- Pulls fresh teaching jobs from across California every day and ranks them by the teacher's credential, grade band, subject, city, and commute.
+- Labels each job **Strong**, **Good**, or **Stretch** with three or four plain-English reasons for the label. No 0–100 scores.
+- When the teacher clicks "Interested," it researches that specific school — mission, student population, the programs they run — and shows the teacher a one-page brief.
+- Uses that research to draft a real cover letter for that school, plus notes on which parts of the teacher's resume to lean into.
+- Tracks the full application journey — saved, applied, interviewing, offer — with the materials and notes for each role in one place.
+- Onboarding is a five-step wizard. The only required inputs are a resume and a location. Everything else is optional.
 
-![Application package](./screenshots/02-application-package.png)
+![School research and tailored package](./screenshots/02-school-research.png)
 
-## Decisions I made — and why
+![Applications tracker](./screenshots/03-applications-tab.png)
 
-**Pricing limits volume, never features.** All tiers get the full quality. Free gets 3 packages lifetime, Regular ($20/mo) gets 10/month, Premium ($29/mo) is unlimited.
-*Why:* The product wins or loses on whether teachers believe the generated packages are actually good. Putting the best output behind a paywall hides the exact thing that proves the app works.
+## How I made it
 
-**Fit shown as Strong / Good / Stretch — not a 0–100 score, and never red.**
-*Why:* A numeric score invites false precision and pointless comparison anxiety. Red signals "don't apply," which isn't the app's call to make.
+**Volume-capped pricing instead of feature gates.** Every paid tier gets the full product; the only thing that changes is how many application packages you can generate per month. Reason: teachers need to see one real, tailored package before they'll pay. Hiding the good output behind a paywall hides the thing that proves the product works.
 
-**When matches looked weak, fixed the inputs instead of the model.** Early on, very few jobs were scoring "Strong" and the explanations read generic. The obvious move was to relax the rubric. The actual problem was that the model wasn't seeing complete profile data.
-*Why:* Loosening the rubric would have made the feed full of fake Strong matches and broken teacher trust permanently. The fix was getting better profile information up front (letter of intro, teaching philosophy, credential detail), not tweaking the model prompt.
+**Three labels, no number score.** I started with a 0–100 fit score. It made teachers anxious and invited weird comparisons ("why is this an 82 and that one an 84?"). Switched to Strong / Good / Stretch with reasons. Better.
 
-**Four-stage matching pipeline so AI only runs on the top candidates.** SQL gates → fast heuristic scoring → city-first selection → Claude scoring on the final 15–20 jobs.
-*Why:* Running Claude on every job for every teacher every night is expensive and pointless — most jobs fail simple gates anyway. Doing the cheap filtering first keeps the cost per teacher low enough to run nightly.
+**Fixed bad matches by fixing the teacher's profile, not the scoring rubric.** Early on, too few jobs were coming back as Strong. The instinct was to loosen the rubric. The actual problem was that the profile data reaching Claude was thin — we hadn't asked the teacher enough about themselves. The fix was getting more out of onboarding, not tuning the prompt.
 
-**A teacher can generate their first cover letter immediately after uploading their resume.** The app reads the resume and creates a starter profile automatically. The teacher can edit it later.
-*Why:* Forcing a teacher to author a long profile before they can see what the product produces is the surest way to lose them in the first session.
+**Cheap filters first, Claude last.** Running Claude on every California teaching job for every user would be expensive and pointless — most jobs fail an obvious gate (wrong subject, wrong grade, too far). The matcher narrows ~1,600 jobs down to about 15–20 with simple SQL and heuristics, then Claude only scores the finalists. This was a cost decision; it also happens to be faster.
 
-**No "review 4 saved jobs" nudges.** Saved jobs stay visible during the current session, then quietly move to Applications the next time the teacher comes back.
-*Why:* The app is supposed to feel like relief, not another thing nagging you. The save is self-contained.
+**No "you have 3 saved jobs" nudges.** When you mark a job Interested, it stays in your matches for the session and moves to Applications the next time you log in. No notification badges, no nags. I want this to feel like relief, not another inbox.
 
 ## How it's built
 
-- **Frontend:** Server-rendered Flask templates + a static portal in vanilla JS
-- **Backend:** Flask (Python)
-- **AI:** Anthropic Claude — for fit scoring, school research, cover letters, and resume tailoring
-- **Data:** Supabase (Postgres + Auth + Storage)
-- **Hosting:** Railway (auto-deploys on push to `main`)
-- **Payments:** Polar.sh
+- **Frontend:** Server-rendered Flask templates and a static portal in vanilla JavaScript. No SPA framework.
+- **Backend:** Flask (Python).
+- **AI:** Anthropic Claude — for ranking, school research, cover letters, and resume tailoring.
+- **Data:** Supabase (Postgres, auth, storage).
+- **Hosting:** Railway. Push to `main` deploys.
+- **Payments:** Polar.sh as merchant of record.
 
-The matching pipeline scans roughly 1,600 California jobs, then narrows to the top 15–20 per teacher before any AI call. Background workers also detect ghost listings (jobs still posted but no longer real) and rescore matches when a teacher updates their profile.
+The piece I'd point at is the matching pipeline: four stages, with the LLM call last, only against the top 15–20 jobs. There's also a background worker that detects ghost postings (jobs that are technically still listed but have been filled or pulled) so the feed doesn't fill up with dead links.
 
 ## What I learned
 
-When AI output looks wrong, suspect the inputs before the prompt. I spent time trying to "fix" matching by adjusting the rubric — what was actually broken was that the model wasn't getting full profile data. Tuning the prompt would have made things worse: the feed would have filled with fake Strong matches, and teachers would have stopped trusting the app. The transferable habit: when something looks miscalibrated, check what the model is actually seeing before changing what you're telling it to do.
+When a model's output looks miscalibrated, the first thing to check is whether the model is actually seeing the inputs you think it is. I spent a long time trying to make matches better by rewriting the scoring prompt. None of it moved the needle, because the real problem was that the teacher profile getting passed in was missing half the things a human reviewer would consider — what grades they'd taught, what credentials they held beyond the primary one, what they cared about in a school. Once I fixed onboarding to actually capture that, the same prompt started producing matches that felt right. Before you tune the model, check the inputs.
 
 ---
 
-*Source code is private. Available on request — reach out via LinkedIn.*
+*Try it: [web-production-776ea.up.railway.app](https://web-production-776ea.up.railway.app/)*
+
+*Source code is private. Available on request — reach out via [LinkedIn](https://www.linkedin.com/in/hrishitendulkar/).*
